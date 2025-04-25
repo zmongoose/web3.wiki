@@ -78,3 +78,21 @@ Enter the password (input will be hidden): *
 SEPOLIA_URL: ENCRYPTED|QZOuDDsqqU6iUR17ZdzkIFVE7szovosZASDY7rkAfT2t1YdVUfQsExTQ1I8H96Zg12rR1Ir+Fg+7kiiH2abtOLz7FM5e0lKIHRfGDj0c7MOEXpAidh9OF/e6FkhkHjEcMHeFPlv1E0oMZK24lp4KPj9IV7k6
 SEPOLIA_KEY: ENCRYPTED|3P44C7BhYnQBcsxbWrCPZL2XBKovip05CTDq8ulH6CyHXOTvV5ypDqrZTxH+pXTcwPQga8xSq2VmzpLCdVxpBGFP9V57ZsfjLm7piTcml1MFH0Ohxt4DykzULnMbdSUKTXCCPZSmzFS9Y2+E01fCEQ==
 ```
+```js
+require("@nomicfoundation/hardhat-toolbox");
+require("@chainlink/env-enc").config()
+
+/** @type import('hardhat/config').HardhatUserConfig */
+const SEPOLIA_URL = process.env.SEPOLIA_URL
+const SEPOLIA_KEY = process.env.SEPOLIA_KEY
+
+module.exports = {
+  solidity: "0.8.28",
+  networks: {
+    sepolia: {
+      url: SEPOLIA_URL,
+      accounts: [SEPOLIA_KEY],
+    }
+  }
+};
+```
