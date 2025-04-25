@@ -101,3 +101,65 @@ module.exports = {
 * npx hardhat run .\scripts\deployFundMe.js --network sepolia
 
 contract deploy success: 0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63
+
+# 合约验证
+
+https://hardhat.org/hardhat-runner/plugins/nomicfoundation-hardhat-verify
+```
+npx hardhat verify --network sepolia 0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63 "100"
+[INFO] Sourcify Verification Skipped: Sourcify verification is currently disabled. To enable it, add the following entry to your Hardhat configuration:
+
+sourcify: {
+  enabled: true
+}
+
+Or set 'enabled' to false to hide this message.
+
+For more information, visit https://hardhat.org/hardhat-runner/plugins/nomicfoundation-hardhat-verify#verifying-on-sourcify
+hardhat-verify found one or more errors during the verification process:
+
+Etherscan:
+You are trying to verify a contract in 'sepolia', but no API token was found for this network. Please provide one in your hardhat config. For example:       
+
+{
+  ...
+  etherscan: {
+    apiKey: {
+      sepolia: 'your API key'
+    }
+  }
+}
+
+See https://etherscan.io/apis
+```
+
+需要到 etherscan.io 官方网站，注册账号获得api key token
+```js
+require("@nomicfoundation/hardhat-toolbox");
+require("@chainlink/env-enc").config()
+
+/** @type import('hardhat/config').HardhatUserConfig */
+const SEPOLIA_URL = process.env.SEPOLIA_URL
+const SEPOLIA_KEY = process.env.SEPOLIA_KEY
+const ETHERSCAN_KEY = process.env.ETHERSCAN_KEY
+
+module.exports = {
+  solidity: "0.8.28",
+  etherscan: {
+    apiKey: ETHERSCAN_KEY
+  },
+  networks: {
+    sepolia: {
+      url: SEPOLIA_URL,
+      accounts: [SEPOLIA_KEY],
+    }
+  }
+};
+```
+* 网络问题
+```
+hardhat-verify found one or more errors during the verification process:
+
+Etherscan:
+A network request failed. This is an error from the block explorer, not Hardhat. Error: Connect Timeout Error
+```
