@@ -179,3 +179,34 @@ For more information, visit https://hardhat.org/hardhat-runner/plugins/nomicfoun
 The contract 0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63 has already been verified on the block explorer. If you're trying to verify a partially verified contract, please use the --force flag.
 https://sepolia.etherscan.io/address/0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63#code
 ```
+![](https://p.sda1.dev/23/44a1370a3dc7c3dbaf9f863ac21550dd/b.png)
+
+# 自动验证
+```js
+const { ethers } = require("hardhat")
+
+async function main() {
+    const fundMeFactory = await ethers.getContractFactory("FundMe")
+    const fundMe = await fundMeFactory.deploy(100)
+    await fundMe.waitForDeployment()
+    console.log("contract deploy success:", fundMe.target)
+
+    await fundMe.deploymentTransaction().wait(5)
+
+    await hre.run("verify:verify", {
+        address: fundMe.target,
+        constructorArguments: [
+            100
+        ],
+      });
+}
+
+main().then().catch((error) => {
+    console.error(error)
+    process.exit(0)
+})
+```
+npx hardhat run .\scripts\deployFundMe.js --network sepolia
+contract deploy success: 0x07ef5aa8198a8112D9764334c0D7A363184fB083
+The contract 0x07ef5aa8198a8112D9764334c0D7A363184fB083 has already been verified on the block explorer. If you're trying to verify a partially verified contract, please use the --force flag.
+https://sepolia.etherscan.io/address/0x07ef5aa8198a8112D9764334c0D7A363184fB083#code
