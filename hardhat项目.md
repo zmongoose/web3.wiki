@@ -34,3 +34,32 @@ npx hardhat run .\scripts\deployFundMe.js --network sepolia
 contract deploy success: 0x2898E26718Fb36e64E4F41d8A5D88A81d45b6b22
 ```
 查询合约：https://sepolia.etherscan.io/address/0x2898E26718Fb36e64E4F41d8A5D88A81d45b6b22
+
+# 密码加密
+## .env
+.env保存敏感信息
+```js
+SEPOLIA_URL="XXX"
+SEPOLIA_KEY="SSS"
+```
+
+* npm install dotenv --save-dev
+```js
+require("@nomicfoundation/hardhat-toolbox");
+require("dotenv").config()
+
+/** @type import('hardhat/config').HardhatUserConfig */
+const SEPOLIA_URL = process.env.SEPOLIA_URL
+const SEPOLIA_KEY = process.env.SEPOLIA_KEY
+
+module.exports = {
+  solidity: "0.8.28",
+  networks: {
+    sepolia: {
+      url: SEPOLIA_URL,
+      accounts: [SEPOLIA_KEY],
+    }
+  }
+};
+```
+
