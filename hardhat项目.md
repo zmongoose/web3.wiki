@@ -164,3 +164,18 @@ Etherscan:
 A network request failed. This is an error from the block explorer, not Hardhat. Error: Connect Timeout Error
 ```
 ![](https://p.sda1.dev/23/8e0bdbeb81dd6de9ccaf91d516d9166d/a.png)
+
+```
+npx hardhat verify --network sepolia 0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63 "100"
+[INFO] Sourcify Verification Skipped: Sourcify verification is currently disabled. To enable it, add the following entry to your Hardhat configuration:
+
+sourcify: {
+  enabled: true
+}
+
+Or set 'enabled' to false to hide this message.
+
+For more information, visit https://hardhat.org/hardhat-runner/plugins/nomicfoundation-hardhat-verify#verifying-on-sourcify
+The contract 0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63 has already been verified on the block explorer. If you're trying to verify a partially verified contract, please use the --force flag.
+https://sepolia.etherscan.io/address/0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63#code
+```
