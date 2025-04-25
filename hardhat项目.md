@@ -96,3 +96,8 @@ module.exports = {
   }
 };
 ```
+部署合约成功
+
+* npx hardhat run .\scripts\deployFundMe.js --network sepolia
+
+contract deploy success: 0xA1001dF24c1D90c3b399d732feed1Ce0b333ba63
