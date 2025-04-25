@@ -62,4 +62,16 @@ module.exports = {
   }
 };
 ```
+* npm install @chainlink/env-enc --save-dev
+
+设置密码：
+* npx env-enc set-pw
+
+Enter the password (input will be hidden): *
+
+设置变量名密码
+
+* npx env-enc set
+
+分别设置SEPOLIA_URL, SEPOLIA_KEY
 
