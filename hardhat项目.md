@@ -282,4 +282,50 @@ main().then().catch((error) => {
     process.exit(0)
 })
 ```
+```
+ npx hardhat run .\scripts\deployFundMe.js --network sepolia
+contract deploy success: 0x2d0DD0aCcb5Fb98301cF4283E5FA57191d6ee535
+Waiting for 5 confirmations
+The contract 0x2d0DD0aCcb5Fb98301cF4283E5FA57191d6ee535 has already been verified on the block explorer. If you're trying to verify a partially verified contract, please use the --force flag.
+https://sepolia.etherscan.io/address/0x2d0DD0aCcb5Fb98301cF4283E5FA57191d6ee535#code
 
+HardhatEthersSigner {
+  _gasLimit: undefined,
+  address: '0xE175190B739aF7352C2EedABd6042e53813e2129',
+  provider: HardhatEthersProvider {
+    _hardhatProvider: LazyInitializationProviderAdapter {
+      _providerFactory: [AsyncFunction (anonymous)],
+      _emitter: [EventEmitter],
+      _initializingPromise: [Promise],
+      provider: [BackwardsCompatibilityProviderAdapter]
+    },
+    _networkName: 'sepolia',
+    _blockListeners: [],
+    _transactionHashListeners: Map(0) {},
+    _eventListeners: [],
+    _isHardhatNetworkCached: false,
+    _transactionHashPollingTimeout: undefined
+  }
+} HardhatEthersSigner {
+  _gasLimit: undefined,
+  address: '0x6071e56Ea77120fD23F94B61425B458c85462E18',
+  provider: HardhatEthersProvider {
+    _hardhatProvider: LazyInitializationProviderAdapter {
+      _providerFactory: [AsyncFunction (anonymous)],
+      _emitter: [EventEmitter],
+      _initializingPromise: [Promise],
+      provider: [BackwardsCompatibilityProviderAdapter]
+    },
+    _networkName: 'sepolia',
+    _blockListeners: [],
+    _transactionHashListeners: Map(0) {},
+    _eventListeners: [],
+    _isHardhatNetworkCached: false,
+    _transactionHashPollingTimeout: undefined
+  }
+}
+balance of the contract is 50000000000000000
+balance of the contract is 110000000000000000
+Balance of first account 0xE175190B739aF7352C2EedABd6042e53813e2129 is 50000000000000000
+Balance of second account 0x6071e56Ea77120fD23F94B61425B458c85462E18 is 60000000000000000
+```
