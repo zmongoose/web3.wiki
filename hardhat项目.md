@@ -454,3 +454,37 @@ Balance of first account 0xE175190B739aF7352C2EedABd6042e53813e2129 is 500000000
 Balance of second account 0x6071e56Ea77120fD23F94B61425B458c85462E18 is 60000000000000000
 ```
 
+# 合约测试
+## hardhat测试介绍
+```js
+const { ethers } = require("hardhat")
+const { assert } = require("chai")
+
+describe("test fundme contract", async function() {
+    it("test if the owner is msg.sender", async function() {
+        const [firstAccount ] = await ethers.getSigners()
+        const fundMeFactory = await ethers.getContractFactory("FundMe")
+        const fundMe = await fundMeFactory.deploy(100)
+        await fundMe.waitForDeployment()
+        assert.equal((await fundMe.owner()), firstAccount.address)
+    })
+
+    it("test if the datafeed is assigned correctly", async function() {
+        const fundMeFactory = await ethers.getContractFactory("FundMe")
+        const fundMe = await fundMeFactory.deploy(100)
+        await fundMe.waitForDeployment()
+        assert.equal((await fundMe.dataFeed()), "0x694AA1769357215DE4FAC081bf1f309aDC325306")
+    })
+})
+```
+```
+npx hardhat test
+
+
+  test fundme contract
+    ✔ test if the owner is msg.sender (347ms)
+    ✔ test if the datafeed is assigned correctly
+
+
+  2 passing (358ms)
+```
