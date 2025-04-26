@@ -329,3 +329,128 @@ balance of the contract is 110000000000000000
 Balance of first account 0xE175190B739aF7352C2EedABd6042e53813e2129 is 50000000000000000
 Balance of second account 0x6071e56Ea77120fD23F94B61425B458c85462E18 is 60000000000000000
 ```
+# hardhat任务
+![](https://p.sda1.dev/23/bf99d4710f2475a5d27fff0419e4d8cd/c.png)
+
+tasks添加任务
+```js
+const { task } = require("hardhat/config")
+
+task("deloy-fundme").setAction(async(taskArgs, hre) => {
+    const fundMeFactory = await ethers.getContractFactory("FundMe")
+    const fundMe = await fundMeFactory.deploy(180)
+    await fundMe.waitForDeployment()
+    console.log("contract deploy success:", fundMe.target)
+
+
+    if( hre.network.config.chainId == 11155111 && process.env.ETHERSCAN_KEY) {
+        console.log("Waiting for 5 confirmations")
+        await fundMe.deploymentTransaction().wait(5)
+        await verifyFundMe(fundMe.target, [180])
+    } else {
+        console.log("verification skipped...")
+    }
+})
+
+async function verifyFundMe(fundMeAddr, args) {
+    await hre.run("verify:verify", {
+        address: fundMeAddr,
+        constructorArguments: args
+      });
+}
+
+module.exports = {}
+```
+```
+AVAILABLE TASKS:
+
+  check                 Check whatever you need
+  clean                 Clears the cache and deletes all artifacts
+  compile               Compiles the entire project, building all artifacts
+  console               Opens a hardhat console
+  coverage              Generates a code coverage report for tests
+  deloy-fundme
+```
+
+```js
+const { task } = require("hardhat/config")
+const { ethers } = require("hardhat")
+
+task("interact-fundme").addParam("addr", "contract address").setAction(async(taskArgs, hre) => {
+    const fundMeFactory = await ethers.getContractFactory("FundMe")
+    const fundMe = fundMeFactory.attach(taskArgs.addr)
+
+    // init 2 accounts
+    const [firstAccount, secondAccount] = await ethers.getSigners()
+    console.log(firstAccount, secondAccount)
+
+    // fund contract with first account
+    const fundTx = await fundMe.fund({value:ethers.parseEther("0.05")})
+    await fundTx.wait()
+
+    // check balance of contract
+    const balanceofContract = await ethers.provider.getBalance(fundMe.target)
+    console.log(`balance of the contract is ${balanceofContract}`)
+
+    // fund contract with second account
+    const fundTxWithSecondAccount = await fundMe.connect(secondAccount).fund({value:ethers.parseEther("0.06")})
+    await fundTxWithSecondAccount.wait()
+
+    // check balance of contract
+    const balanceofContractAfterSecondFund = await ethers.provider.getBalance(fundMe.target)
+    console.log(`balance of the contract is ${balanceofContractAfterSecondFund}`)
+
+    // check mapping
+    const firstAccountBalanceInFundMe = await fundMe.fundersToAmount(firstAccount.address)
+    const secondAccountBalanceInFundMe = await fundMe.fundersToAmount(secondAccount.address)
+    console.log(`Balance of first account ${firstAccount.address} is ${firstAccountBalanceInFundMe}`)
+    console.log(`Balance of second account ${secondAccount.address} is ${secondAccountBalanceInFundMe}`)
+})
+
+module.exports = {}
+```
+```
+ npx hardhat deloy-fundme --network sepolia
+contract deploy success: 0x5c1e4d79c2A7a98DF424b152bD4D7428D2F91AFA
+Waiting for 5 confirmations
+The contract 0x5c1e4d79c2A7a98DF424b152bD4D7428D2F91AFA has already been verified on the block explorer. If you're trying to verify a partially verified contract, please use the --force flag.
+https://sepolia.etherscan.io/address/0x5c1e4d79c2A7a98DF424b152bD4D7428D2F91AFA#code
+
+PS C:\web3\Web3_tutorial> npx hardhat interact-fundme --addr 0x5c1e4d79c2A7a98DF424b152bD4D7428D2F91AFA  --network sepolia
+HardhatEthersSigner {
+  _gasLimit: undefined,
+  address: '0xE175190B739aF7352C2EedABd6042e53813e2129',
+  provider: HardhatEthersProvider {
+    _hardhatProvider: LazyInitializationProviderAdapter {
+      _providerFactory: [AsyncFunction (anonymous)],
+      _emitter: [EventEmitter],
+      _initializingPromise: [Promise],
+      provider: [BackwardsCompatibilityProviderAdapter]
+    },
+    _networkName: 'sepolia',
+    _blockListeners: [],
+    _transactionHashListeners: Map(0) {},
+    _eventListeners: []
+  }
+} HardhatEthersSigner {
+  _gasLimit: undefined,
+  address: '0x6071e56Ea77120fD23F94B61425B458c85462E18',
+  provider: HardhatEthersProvider {
+    _hardhatProvider: LazyInitializationProviderAdapter {
+      _providerFactory: [AsyncFunction (anonymous)],
+      _emitter: [EventEmitter],
+      _initializingPromise: [Promise],
+      provider: [BackwardsCompatibilityProviderAdapter]
+    },
+    _networkName: 'sepolia',
+    _blockListeners: [],
+    _transactionHashListeners: Map(0) {},
+    _eventListeners: []
+  }
+}
+balance of the contract is 50000000000000000
+balance of the contract is 110000000000000000
+Balance of first account 0xE175190B739aF7352C2EedABd6042e53813e2129 is 50000000000000000
+Balance of second account 0x6071e56Ea77120fD23F94B61425B458c85462E18 is 60000000000000000
+```
+
