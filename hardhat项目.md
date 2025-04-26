@@ -206,7 +206,80 @@ main().then().catch((error) => {
     process.exit(0)
 })
 ```
+```
 npx hardhat run .\scripts\deployFundMe.js --network sepolia
 contract deploy success: 0x07ef5aa8198a8112D9764334c0D7A363184fB083
 The contract 0x07ef5aa8198a8112D9764334c0D7A363184fB083 has already been verified on the block explorer. If you're trying to verify a partially verified contract, please use the --force flag.
 https://sepolia.etherscan.io/address/0x07ef5aa8198a8112D9764334c0D7A363184fB083#code
+```
+
+# 与合约脚本交互
+```js
+// import ethers.js
+// create main function
+    // init 2 accounts
+    // fund contract with first account
+    // check balance of contract
+    // fund contrat with second account
+    // check balance of contract
+    // check mapping
+// execute main function
+
+const { ethers } = require("hardhat")
+
+async function main() {
+    const fundMeFactory = await ethers.getContractFactory("FundMe")
+    const fundMe = await fundMeFactory.deploy(180)
+    await fundMe.waitForDeployment()
+    console.log("contract deploy success:", fundMe.target)
+
+
+    if( hre.network.config.chainId == 11155111 && process.env.ETHERSCAN_KEY) {
+        console.log("Waiting for 5 confirmations")
+        await fundMe.deploymentTransaction().wait(5)
+        await verifyFundMe(fundMe.target, [180])
+    } else {
+        console.log("verification skipped...")
+    }
+
+    // init 2 accounts
+    const [firstAccount, secondAccount] = await ethers.getSigners()
+    console.log(firstAccount, secondAccount)
+
+    // fund contract with first account
+    const fundTx = await fundMe.fund({value:ethers.parseEther("0.05")})
+    await fundTx.wait()
+
+    // check balance of contract
+    const balanceofContract = await ethers.provider.getBalance(fundMe.target)
+    console.log(`balance of the contract is ${balanceofContract}`)
+
+    // fund contract with second account
+    const fundTxWithSecondAccount = await fundMe.connect(secondAccount).fund({value:ethers.parseEther("0.06")})
+    await fundTxWithSecondAccount.wait()
+
+    // check balance of contract
+    const balanceofContractAfterSecondFund = await ethers.provider.getBalance(fundMe.target)
+    console.log(`balance of the contract is ${balanceofContractAfterSecondFund}`)
+
+    // check mapping
+    const firstAccountBalanceInFundMe = await fundMe.fundersToAmount(firstAccount.address)
+    const secondAccountBalanceInFundMe = await fundMe.fundersToAmount(secondAccount.address)
+    console.log(`Balance of first account ${firstAccount.address} is ${firstAccountBalanceInFundMe}`)
+    console.log(`Balance of second account ${secondAccount.address} is ${secondAccountBalanceInFundMe}`)
+
+}
+
+async function verifyFundMe(fundMeAddr, args) {
+    await hre.run("verify:verify", {
+        address: fundMeAddr,
+        constructorArguments: args
+      });
+}
+
+main().then().catch((error) => {
+    console.error(error)
+    process.exit(0)
+})
+```
+
