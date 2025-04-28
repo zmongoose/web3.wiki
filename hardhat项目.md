@@ -537,3 +537,46 @@ deploying "FundMe" (tx: 0x744ca4c5e934c8d366e434cd2b1068ba4e7a1726f94620ea9b53e0
 this is deploy function
 ```
 
+```js
+const { ethers, deployments, getNamedAccounts } = require("hardhat")
+const { assert } = require("chai")
+
+describe("test fundme contract", async function() {
+    let fundMe
+    let firstAccount
+    this.beforeEach(async function() {
+        await deployments.fixture(["all"])
+        firstAccount = (await getNamedAccounts()).firstAccount
+        const fundMeDeployment = await deployments.get("FundMe")
+        fundMe = await ethers.getContractAt("FundMe", fundMeDeployment.address)
+    })
+    it("test if the owner is msg.sender", async function() {
+        await fundMe.waitForDeployment()
+        assert.equal((await fundMe.owner()), firstAccount)
+    })
+
+    it("test if the datafeed is assigned correctly", async function() {
+        await fundMe.waitForDeployment()
+        assert.equal((await fundMe.dataFeed()), "0x694AA1769357215DE4FAC081bf1f309aDC325306")
+    })
+})
+```
+```js
+module.exports = async({getNamedAccounts, deployments}) => {
+    const firstAccount = (await getNamedAccounts()).firstAccount
+    const { deploy } = deployments
+    console.log(`first account is ${firstAccount}`)
+
+    await deploy("FundMe", {
+        from: firstAccount,
+        args: [100],
+        log: true
+    })
+
+    console.log("this is deploy function")
+}
+
+module.exports.tags = ["all", "fundme"];
+```
+
+
