@@ -488,3 +488,28 @@ npx hardhat test
 
   2 passing (358ms)
 ```
+## hardhat deploy插件
+* npm install -D hardhat-deploy
+* npx hardhat help
+```
+AVAILABLE TASKS:
+
+  ...
+  deploy                Deploy contracts
+```
+
+在hardhat.config.js中添加
+```js
+require("hardhat-deploy")
+```
+新建deploy目录，目录下创建01-deploy-fund-me.js
+```js
+module.exports = async() => {
+    console.log("this is deploy function")
+}
+```
+```
+PS C:\web3\Web3_tutorial> npx hardhat deploy
+Nothing to compile
+this is deploy function
+```
