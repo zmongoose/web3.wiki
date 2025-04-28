@@ -579,4 +579,38 @@ module.exports = async({getNamedAccounts, deployments}) => {
 module.exports.tags = ["all", "fundme"];
 ```
 
+## mock合约
 
+contracts下创建mocks目录，引入MockV3Aggregator.sol
+```js
+// SPDX-License-Identifier: MIT
+
+pragma solidity ^0.8.6;
+
+import "@chainlink/contracts/src/v0.8/tests/MockV3Aggregator.sol";
+```
+
+mock合约部署脚本
+```js
+module.exports = async({getNamedAccounts, deployments}) => {
+    const firstAccount = (await getNamedAccounts()).firstAccount
+    const { deploy } = deployments
+
+    await deploy("MockV3Aggregator", {
+        from: firstAccount,
+        args: [8, 300000000000],
+        log: true
+    })
+
+    console.log("this is deploy function")
+}
+
+module.exports.tags = ["all", "mock"];
+```
+
+```
+ npx hardhat deploy --tags mock
+Nothing to compile
+deploying "MockV3Aggregator" (tx: 0xddf4acc6d41be4d55b57cd5277ddf17b4669684408fcca04568b70ab51fcfed2)...: deployed at 0x5FbDB2315678afecb367f032d93F642f64180aa3 with 694833 gas
+this is deploy function
+```
