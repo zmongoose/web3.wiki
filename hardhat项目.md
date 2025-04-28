@@ -514,120 +514,26 @@ Nothing to compile
 this is deploy function
 ```
 
-```
-在 Hardhat 开发环境中，hre（Hardhat Runtime Environment）是一个包含了 Hardhat 所有功能和配置的对象。getNamedAccounts 和 deployments 是 hre 中非常实用的工具，getNamedAccounts 用于获取在配置文件中定义的命名账户，deployments 用于管理合约的部署过程。以下是它们的使用示例：
-1. 项目初始化与依赖安装
-首先，创建一个新的 Hardhat 项目并安装必要的依赖：
-bash
-mkdir hardhat-deploy-example
-cd hardhat-deploy-example
-npm init -y
-npm install --save-dev hardhat @nomicfoundation/hardhat-toolbox hardhat-deploy
-npx hardhat
-在初始化 Hardhat 项目时，选择创建一个基本的项目模板。
-2. 配置命名账户
-在 hardhat.config.js 文件中配置命名账户：
-javascript
-require("@nomicfoundation/hardhat-toolbox");
-require("hardhat-deploy");
+```js
+module.exports = async({getNamedAccounts, deployments}) => {
+    const firstAccount = (await getNamedAccounts()).firstAccount
+    const { deploy } = deployments
+    console.log(`first account is ${firstAccount}`)
 
-/** @type import('hardhat/config').HardhatUserConfig */
-module.exports = {
-    solidity: "0.8.18",
-    namedAccounts: {
-        deployer: 0, // 第一个账户作为部署者
-        user: 1 // 第二个账户作为用户
-    },
-    networks: {
-        hardhat: {
-            chainId: 31337
-        }
-    }
-};
-上述配置中，我们定义了两个命名账户：deployer 和 user，分别对应 Hardhat 本地网络中的第一个和第二个账户。
-3. 编写智能合约
-在 contracts 目录下创建一个名为 SimpleStorage.sol 的智能合约：
-solidity
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.0;
-
-contract SimpleStorage {
-    uint256 private storedValue;
-
-    function setValue(uint256 _value) public {
-        storedValue = _value;
-    }
-
-    function getValue() public view returns (uint256) {
-        return storedValue;
-    }
-}
-这个合约包含一个状态变量 storedValue，以及两个方法：setValue 用于设置变量的值，getValue 用于获取变量的值。
-4. 编写部署脚本
-在 deploy 目录下创建一个名为 01_deploy_simple_storage.js 的部署脚本：
-javascript
-module.exports = async ({ getNamedAccounts, deployments }) => {
-    const { deploy } = deployments;
-    const { deployer } = await getNamedAccounts();
-
-    // 部署合约
-    const simpleStorage = await deploy("SimpleStorage", {
-        from: deployer,
-        args: [],
+    await deploy("FundMe", {
+        from: firstAccount,
+        args: [100],
         log: true
-    });
+    })
 
-    console.log("SimpleStorage 合约地址:", simpleStorage.address);
-};
-
-module.exports.tags = ["SimpleStorage"];
-代码解释
-getNamedAccounts：用于获取在 hardhat.config.js 中定义的命名账户。
-deployments：包含了部署相关的方法，如 deploy 用于部署合约。
-deploy 方法：用于部署合约，参数包括合约名称、部署者地址、构造函数参数等。
-5. 编写交互脚本
-在 scripts 目录下创建一个名为 interact.js 的脚本，用于与部署的合约进行交互：
-javascript
-async function main() {
-    const { getNamedAccounts, deployments } = require("hardhat");
-    const { deployer, user } = await getNamedAccounts();
-
-    // 获取部署的合约实例
-    const simpleStorageDeployment = await deployments.get("SimpleStorage");
-    const SimpleStorage = await ethers.getContractFactory("SimpleStorage");
-    const simpleStorage = SimpleStorage.attach(simpleStorageDeployment.address);
-
-    // 使用部署者账户设置值
-    const setTx = await simpleStorage.connect(await ethers.getSigner(deployer)).setValue(42);
-    await setTx.wait();
-
-    // 使用用户账户获取值
-    const value = await simpleStorage.connect(await ethers.getSigner(user)).getValue();
-    console.log("合约中存储的值:", value.toString());
+    console.log("this is deploy function")
 }
-
-main()
-    .then(() => process.exit(0))
-    .catch((error) => {
-        console.error(error);
-        process.exit(1);
-    });
-代码解释
-getNamedAccounts：获取命名账户。
-deployments.get：根据合约名称获取部署信息，包括合约地址。
-ethers.getContractFactory 和 attach：用于创建合约实例。
-connect：用于指定使用哪个账户与合约进行交互。
-6. 启动 Hardhat 本地网络并运行脚本
-在终端中启动 Hardhat 本地网络：
-bash
-npx hardhat node
-在另一个终端窗口中运行部署脚本：
-bash
-npx hardhat run deploy/01_deploy_simple_storage.js --network localhost
-
-运行交互脚本：
-bash
-npx hardhat run scripts/interact.js --network localhost
-
-通过以上步骤，你可以看到 getNamedAccounts 和 deployments 的使用效果，包括获取命名账户、部署合约以及与合约进行交互。
 ```
+```
+PS C:\web3\Web3_tutorial> npx hardhat deploy
+Nothing to compile
+first account is 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+deploying "FundMe" (tx: 0x744ca4c5e934c8d366e434cd2b1068ba4e7a1726f94620ea9b53e09f208270ae)...: deployed at 0x5FbDB2315678afecb367f032d93F642f64180aa3 with 1346516 gas
+this is deploy function
+```
+
