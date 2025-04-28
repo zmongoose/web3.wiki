@@ -614,3 +614,82 @@ Nothing to compile
 deploying "MockV3Aggregator" (tx: 0xddf4acc6d41be4d55b57cd5277ddf17b4669684408fcca04568b70ab51fcfed2)...: deployed at 0x5FbDB2315678afecb367f032d93F642f64180aa3 with 694833 gas
 this is deploy function
 ```
+
+# 添加配置文件
+
+将一些常规配置放置到配置文件中
+* 00-deploy-mock.js
+```js
+const { network } = require("hardhat")
+const {DECIMAL, INIT_ANSWER, developmentChains} = require("../helper-hardhat-config")
+
+module.exports = async({getNamedAccounts, deployments}) => {
+    const firstAccount = (await getNamedAccounts()).firstAccount
+    const { deploy } = deployments
+
+    if (developmentChains.includes(network.name)) {
+        await deploy("MockV3Aggregator", {
+            from: firstAccount,
+            args: [DECIMAL, INIT_ANSWER],
+            log: true
+        })
+    } else {
+        console.log("environment is not local, mock contract deployment is skipped...")
+    }
+
+
+    console.log("this is deploy function")
+}
+
+module.exports.tags = ["all", "mock"];
+```
+
+* 01-deploy-fund-me.js
+```js
+const { network } = require("hardhat")
+const { networkConfig, developmentChains, LOCK_TIME } = require("../helper-hardhat-config")
+
+module.exports = async({getNamedAccounts, deployments}) => {
+    const firstAccount = (await getNamedAccounts()).firstAccount
+    const { deploy } = deployments
+    console.log(`first account is ${firstAccount}`)
+
+    let dataFeedAddr
+    if(developmentChains.includes(network.name)) {
+        const mockV3Aggregator = await deployments.get("MockV3Aggregator")
+        dataFeedAddr = mockV3Aggregator.address
+    } else {
+        dataFeedAddr = networkConfig[network.config.chainId].ethUsdDataFeed
+    }
+
+    const fundMe = await deploy("FundMe", {
+        from: firstAccount,
+        args: [LOCK_TIME, dataFeedAddr],
+        log: true
+    })
+
+    if(hre.network.config.chainId == 11155111 && process.env.ETHERSCAN_KEY) {
+        await hre.run("verify.verify", {
+            address: fundMe.address,
+            constructorArguments:[LOCK_TIME, dataFeedAddr]
+        })
+    } else {
+        console.log("Network is not sepolia, verification skipped...")
+    }
+
+    console.log("this is deploy function")
+}
+
+module.exports.tags = ["all", "fundme"];
+```
+
+```
+npx hardhat deploy --network sepolia --reset
+Nothing to compile
+environment is not local, mock contract deployment is skipped...
+this is deploy function
+first account is 0xE175190B739aF7352C2EedABd6042e53813e2129
+deploying "FundMe" (tx: 0x623a39a349b24578781b59fd3f8d2686a430392951e73b83a94a836d7eea5d55)...: deployed at 0x2833e3402bD33c646611d10ff1c3Cc735E6D4e91 with 1348549 gas
+The contract 0x2833e3402bD33c646611d10ff1c3Cc735E6D4e91 has already been verified on the block explorer. If you're trying to verify a partially verified contract, please use the --force flag.
+https://sepolia.etherscan.io/address/0x2833e3402bD33c646611d10ff1c3Cc735E6D4e91#code
+```
