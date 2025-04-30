@@ -696,3 +696,145 @@ https://sepolia.etherscan.io/address/0x2833e3402bD33c646611d10ff1c3Cc735E6D4e91#
 
 # 单元测试
 
+利用mock合约进行单元测试，主要测试携带支付的场景
+
+``` js
+const { ethers, deployments, getNamedAccounts } = require("hardhat")
+const { assert, expect } = require("chai")
+const helpers = require("@nomicfoundation/hardhat-network-helpers")
+
+const { developmentChains } = require("../helper-hardhat-config")
+
+describe("test fundme contract", async function() {
+    let fundMe
+    let firstAccount
+    let secondAccount
+    let mockV3Aggregator
+    let fundMeSecondAccount
+    this.beforeEach(async function() {
+        await deployments.fixture(["all"])
+        firstAccount = (await getNamedAccounts()).firstAccount
+        secondAccount = (await getNamedAccounts()).secondAccount
+
+        const fundMeDeployment = await deployments.get("FundMe")
+        mockV3Aggregator = await deployments.get("MockV3Aggregator")
+        fundMe = await ethers.getContractAt("FundMe", fundMeDeployment.address)
+        fundMeSecondAccount = await ethers.getContract("FundMe", secondAccount)
+    })
+    it("test if the owner is msg.sender", async function() {
+        await fundMe.waitForDeployment()
+        assert.equal((await fundMe.owner()), firstAccount)
+    })
+
+    it("test if the datafeed is assigned correctly", async function() {
+        await fundMe.waitForDeployment()
+        if(developmentChains.includes(network.name)) {
+            assert.equal((await fundMe.dataFeed()), mockV3Aggregator.address)
+        } else {
+            assert.equal((await fundMe.dataFeed()), "0x694AA1769357215DE4FAC081bf1f309aDC325306")
+        }
+    })
+
+    // fund, getFund, refund
+
+    // unit test for fund
+    // window closed, value greater than minimum, fund failed.
+    it("window closed, value greater than minimum, fund failed.", async function () {
+        // Increase time by 181 seconds (3min 1sec)
+        await helpers.time.increase(181)
+        
+        // Mine a new block to confirm time change
+        await helpers.mine()
+
+        // Corrected assertion syntax with await and proper chaining
+        await expect(
+            fundMe.fund({value: ethers.parseEther("0.01")})
+        ).to.be.revertedWith("window is closed")
+    })
+
+    it("window open, value is less than minimum, fund failed",
+        async function () {
+            await expect(
+                fundMe.fund({value: ethers.parseEther("0.0001")})
+            ).to.be.revertedWith("send more ETH")
+        }
+    )
+
+    it("window open, value is greater minimum, fund success",
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("0.01")})
+            const balance = await fundMe.fundersToAmount(firstAccount)
+            expect(balance).to.equal(ethers.parseEther("0.01"))
+        }
+    )
+
+    it("ont owner, window closed, target reached, getFund failed",
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("1")})
+            await helpers.time.increase(200)
+            await helpers.mine()
+            await expect(fundMeSecondAccount.getFund()).to.be.revertedWith("Only the contract owner can do this")
+        }
+    )
+
+    it("window open, target reache, getFund failed", 
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("1")})
+            await expect(fundMe.getFund()).to.be.revertedWith("window is not closed")
+        }
+    )
+
+    it("window closed, target not reached, getFund failed",
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("0.001")})
+            await helpers.time.increase(200)
+            await helpers.mine()
+            await expect(fundMe.getFund()).to.be.revertedWith("The fund is not ready yet.")
+        }
+    )
+
+    it("window chosed, target reached, getFund success",
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("1")})
+            await helpers.time.increase(200)
+            await helpers.mine()
+            await expect(fundMe.getFund()).to.emit(fundMe, "FundWithdrawByOwner").withArgs(ethers.parseEther("1"))
+        }
+    )
+
+    it("window open, target  reached, funder has balence", 
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("0.1")})
+            await expect(fundMe.refund()).to.be.revertedWith("window is not closed")
+        }
+    )
+
+    it("window close, target reached, funder has balence", 
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("1")})
+            await helpers.time.increase(200)
+            await helpers.mine()
+            await expect(fundMe.refund()).to.be.revertedWith("The fund is not ready yet.")
+        }
+    )
+
+    it("window close, target not reached, funder has balence", 
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("0.001")})
+            await helpers.time.increase(200)
+            await helpers.mine()
+            await expect(fundMeSecondAccount.refund()).to.be.revertedWith("You can't refund if you haven't donated.")
+        }
+    )
+
+    it("window close, target not reached, funder has balence", 
+        async function () {
+            await fundMe.fund({value: ethers.parseEther("0.001")})
+            await helpers.time.increase(200)
+            await helpers.mine()
+            await expect(fundMe.refund()).to.emit(fundMe, "RefundByFunder").withArgs(firstAccount, ethers.parseEther("0.001"))
+        }
+    )
+})
+```
+
