@@ -838,3 +838,84 @@ describe("test fundme contract", async function() {
 })
 ```
 
+# 集成测试
+ 在测试网上进行测试，过程为真实时间。
+``` js
+const { ethers, deployments, getNamedAccounts, network } = require("hardhat")
+const { assert, expect } = require("chai")
+const helpers = require("@nomicfoundation/hardhat-network-helpers")
+
+const { developmentChains } = require("../../helper-hardhat-config")
+
+developmentChains.includes(network.name)
+? describe.skip
+:describe("test fundme contract", async function() {
+    let fundMe
+    let firstAccount
+    let secondAccount
+    let mockV3Aggregator
+    let fundMeSecondAccount
+    this.beforeEach(async function() {
+        await deployments.fixture(["all"])
+        firstAccount = (await getNamedAccounts()).firstAccount
+        secondAccount = (await getNamedAccounts()).secondAccount
+
+        const fundMeDeployment = await deployments.get("FundMe")
+        mockV3Aggregator = await deployments.get("MockV3Aggregator")
+        fundMe = await ethers.getContractAt("FundMe", fundMeDeployment.address)
+        fundMeSecondAccount = await ethers.getContract("FundMe", secondAccount)
+    })
+
+    it("fund and getFund successfully",
+        async function () {
+        await fundMe.fund({value: ethers.parseEther("0.5")})
+        await new Promise(resolve => setTimeout(181*1000))
+        const getFundTx = await fundMe.getFund()
+        const getFundReceipt = getFundTx.wait()
+        expect(getFundReceipt).to.emit(fundMe, "FundWithdrawByOwner")
+            .withArgs(ethers.parseEther("0.5"))
+    })
+
+    it("fund and refund successfully",
+        async function () {
+        await fundMe.fund({value: ethers.parseEther("0.001")})
+        await new Promise(resolve => setTimeout(181*1000))
+        const refundTx = await fundMe.getFund()
+        const refundReceipt = refundTx.wait()
+        expect(refundReceipt).to.emit(fundMe, "RefundByFunder")
+            .withArgs(firstAccount, ethers.parseEther("0.001"))
+    })
+
+})
+```
+
+# 小工具
+* npm install --save-dev hardhat-gas-report
+```js
+  gasReporter: {
+    enabled: true
+  }
+```
+
+```
+·------------------------|----------------------------|-------------|-----------------------------·
+|  Solc version: 0.8.28  ·  Optimizer enabled: false  ·  Runs: 200  ·  Block limit: 30000000 gas  │
+·························|····························|·············|······························
+|  Methods                                                                                        │
+·············|···········|··············|·············|·············|···············|··············
+|  Contract  ·  Method   ·  Min         ·  Max        ·  Avg        ·  # calls      ·  usd (avg)  │
+·············|···········|··············|·············|·············|···············|··············
+|  FundMe    ·  fund     ·           -  ·          -  ·      64500  ·            9  ·          -  │
+·············|···········|··············|·············|·············|···············|··············
+|  FundMe    ·  getFund  ·           -  ·          -  ·      74821  ·            2  ·          -  │
+·············|···········|··············|·············|·············|···············|··············
+|  FundMe    ·  refund   ·           -  ·          -  ·      51354  ·            2  ·          -  │
+·············|···········|··············|·············|·············|···············|··············
+|  Deployments           ·                                          ·  % of limit   ·             │
+·························|··············|·············|·············|···············|··············
+|  FundMe                ·           -  ·          -  ·    1417324  ·        4.7 %  ·          -  │
+·························|··············|·············|·············|···············|··············
+|  MockV3Aggregator      ·           -  ·          -  ·     694833  ·        2.3 %  ·          -  │
+·------------------------|--------------|-------------|-------------|---------------|-------------·
+```
+
